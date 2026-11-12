@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "velunori.menu",
+  "name": "Velunori Menu",
+  "version": "0.1.0",
+  "author": "Velunori",
+  "description": "Omarchy command menu and prompts in the Velunori Canvas style.",
+  "kinds": ["menu"],
+  "keepLoaded": true,
+  "omarchy": {"clonedFrom": "omarchy.menu"},
+  "entryPoints": {"menu": "Menu.qml"}
+}
