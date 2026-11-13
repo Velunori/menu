@@ -40,6 +40,17 @@ Item {
     root.cancel()
   }
 
+  function scrollByWheel(list, event) {
+    // Match Control Center: smooth Wayland wheels may arrive as touchpads.
+    var delta = event.pixelDelta.y ? event.pixelDelta.y * 3 : event.angleDelta.y / 120 * 180
+    if (!delta) { event.accepted = false; return }
+    list.cancelFlick()
+    var minimum = list.originY
+    var maximum = minimum + Math.max(0, list.contentHeight - list.height)
+    list.contentY = Math.max(minimum, Math.min(maximum, list.contentY - delta))
+    event.accepted = true
+  }
+
   function refresh() {
     defaultMenuFile.reload()
     userMenuFile.reload()
@@ -49,6 +60,19 @@ Item {
   function ping() { return "ok" }
   // Lets installers tell this plugin from the built-in menu behind the shared omarchy.menu route.
   function identity() { return "velunori.menu" }
+
+  // Counts only: expose the host boundary without logging installed app names.
+  function appStatus() {
+    var rows = [], error = ""
+    try { rows = root.appLibrary ? root.appLibrary.sortedEntries("") : [] } catch (e) { error = String(e) }
+    var apps = root.item("apps")
+    return JSON.stringify({version: "0.1.4", hostLibraryAvailable: !!root.hostAppLibrary, librarySource: root.hostAppLibrary ? "host" : localApps.item ? "local" : "pending", shellAvailable: !!root.shell,
+      libraryAvailable: !!root.appLibrary, nativeEntries: (DesktopEntries.applications.values || []).length,
+      libraryEntries: rows.length, entriesWithIds: rows.filter(function(row) { return row.entry && row.entry.id }).length,
+      menuEntries: root.childRows("apps").length, provider: apps ? apps.provider : "missing",
+      providerLoaded: root.providersLoaded["apps"] === true, error: error})
+  }
+
 
   V.Theme {
     id: theme
@@ -92,7 +116,16 @@ Item {
 
   // Shared application engine (entries, hidden filters, icons, launch,
   // removal), owned by the shell and also used by the standalone launcher.
-  readonly property var appLibrary: root.shell ? root.shell.appLibrary : null
+  readonly property var hostAppLibrary: root.shell ? root.shell.appLibrary : null
+  readonly property var appLibrary: hostAppLibrary || localApps.item
+  Loader {
+    id: localApps
+    property bool initialized: false
+    active: initialized && !root.hostAppLibrary
+    Component.onCompleted: Qt.callLater(function() { initialized = true })
+    sourceComponent: AppLibrary { omarchyPath: root.omarchyPath }
+  }
+  onAppLibraryChanged: Qt.callLater(root.refreshAppRows)
   property bool deleteConfirmOpen: false
   property var deleteTarget: null
   onOpenedChanged: { if (!opened) { deleteConfirmOpen = false; deleteTarget = null } root.scheduleSide() }
@@ -317,6 +350,13 @@ Item {
   // The apps provider is QML-native: rows come from the shared AppLibrary
   // (DesktopEntries) instead of a bash enumeration, so they carry image
   // icons, launch feedback, and uninstall support like the launcher.
+  function refreshAppRows() {
+    var entry = root.rowsLoaded ? root.item("apps") : null
+    if (!entry || entry.provider !== "apps" || !root.appLibrary) return
+    root.providersLoaded["apps"] = true
+    root.mergeAppRows()
+  }
+
   function mergeAppRows() {
     if (!root.appLibrary) return
 
@@ -361,6 +401,9 @@ Item {
     var entry = root.item(id)
     if (!entry || !entry.provider || root.providersLoaded[id]) return
     if (entry.provider === "apps") {
+      // The host may inject its application capability after menu creation.
+      // Leave this provider pending until that capability is available.
+      if (!root.appLibrary) return
       root.providersLoaded[id] = true
       root.mergeAppRows()
       return
@@ -940,6 +983,7 @@ Item {
     root.disarmPointer()
     root.evaluateGuards()
     opened = true
+    root.refreshAppRows()
     rebuildDisplay()
     invalidateVolatileProvider(activeMenu)
     loadProviderForMenu(activeMenu)
@@ -1077,7 +1121,7 @@ Item {
   Connections {
     target: root.appLibrary
     function onAppsChanged() {
-      if (root.providersLoaded["apps"]) root.mergeAppRows()
+      Qt.callLater(root.refreshAppRows)
     }
   }
 
@@ -1481,6 +1525,12 @@ Item {
             clip: true
             spacing: root.rowSpacing
             boundsBehavior: Flickable.StopAtBounds
+            WheelHandler {
+              target: null
+              acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+              blocking: true
+              onWheel: function(event) { root.scrollByWheel(sideList, event) }
+            }
 
             delegate: Rectangle {
               id: sideRow
@@ -1593,6 +1643,12 @@ Item {
               clip: true
               spacing: root.rowSpacing
               boundsBehavior: Flickable.StopAtBounds
+              WheelHandler {
+                target: null
+                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                blocking: true
+                onWheel: function(event) { root.scrollByWheel(resultList, event) }
+              }
 
               section.property: "section"
               section.criteria: ViewSection.FullString

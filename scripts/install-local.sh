@@ -34,6 +34,7 @@ for attempt in {1..30}; do
   sleep 0.2
 done
 [[ $ready == true ]] || { echo 'Menu plugin discovery failed; configuration was not changed.' >&2; exit 1; }
+python3 "$repo_dir/scripts/migrate.py" "$config_dir/shell.json"
 # Enabling a clone disables omarchy.menu and routes its IPC id here. The write
 # triggers a hot reload during which IPC can stop answering even though the
 # configuration was saved, and a kept-loaded menu instance is only replaced by
@@ -44,7 +45,14 @@ fi
 omarchy restart shell
 ready=false
 for attempt in {1..60}; do
-  if [[ $(omarchy-shell shell call omarchy.menu identity '{}' 2>/dev/null) == velunori.menu ]]; then ready=true; break; fi
+  if [[ $(omarchy-shell shell call omarchy.menu identity '{}' 2>/dev/null) == velunori.menu ]] && python3 - "$config_dir/shell.json" <<'PY'
+import json, sys
+config = json.load(open(sys.argv[1]))
+layout = config.get('bar', {}).get('layout', {})
+ids = [entry.get('id') if isinstance(entry, dict) else entry for rows in layout.values() for entry in rows]
+sys.exit(0 if ids.count('velunori.menu') == 1 and 'omarchy.menu' not in ids else 1)
+PY
+  then ready=true; break; fi
   sleep 0.25
 done
 if [[ $ready != true ]]; then

@@ -6,17 +6,21 @@
 
 ## Features
 
+- A Velunori vector launcher icon that follows the accent, keeping the built-in menu’s position. Left-click opens the menu; right-click opens a terminal.
 - Two panes instead of a tall column. At the top level the cursor moves through the categories on the left while the right pane previews what the highlighted one contains.
 - One level in, or while searching, the cursor moves on the right and the left pane keeps the level above in view, with the open entry marked.
 - Keyboard as in Omarchy: arrows, Enter, Backspace or Left to go back, typing to search, Delete to uninstall an app. Right only steps into a menu and never runs an action. Going back lands on the entry you left.
+- Mouse-wheel and touchpad scrolling in both panes use the same acceleration as Control Center.
 - Every row in both panes is clickable, and the path at the top right goes back. A footer lists the keys for the current state.
 - The prompts other Omarchy commands open through the menu (pick an option, type a value) stay a compact single list in the same style.
 - Open, slide, preview and cursor animations that follow the Motion setting in Velunori Appearance.
+- Hosts without the shared application API use a local copy of Omarchy’s application library, preserving desktop-entry filtering, icons and launch behavior.
+- Applications refresh when the shell supplies its app library, when the installed list changes and whenever the menu reopens. Apps and global search use the same list.
 - The same menu content: `omarchy-menu.jsonc`, your extensions, providers, aliases and `omarchy menu …` routes all keep working, and so does the launcher in the bar.
 
 ## Requirements
 
-[Velunori core](https://github.com/velunori/core) 0.4.1 or later, installed next to this plugin. The Velunori bar does not have to be active; without it the menu uses the Lavender accent. Developed against **Omarchy 4.0.6-1**.
+[Velunori core](https://github.com/velunori/core) 0.4.4 or later, installed next to this plugin. The Velunori bar does not have to be active; without it the menu uses the Lavender accent. Developed against **Omarchy 4.0.6-1**.
 
 ## Install
 
@@ -24,7 +28,7 @@
 bash ~/dev/Velunori/menu/scripts/install-local.sh
 ```
 
-The installer backs up `shell.json`, links this checkout, enables the plugin in place of `omarchy.menu` and restarts the shell. A failure restores the backup.
+The installer backs up `shell.json`, links this checkout, migrates the existing menu slot and enables the plugin in place of `omarchy.menu` and restarts the shell. A failure restores the backup.
 
 Restore the built-in menu:
 
@@ -39,7 +43,7 @@ bash scripts/check.sh
 VELUNORI_TEST_LAYOUT=symlink bash scripts/check.sh
 ```
 
-The check lints the QML, verifies the manifest, confirms `MenuModel.js` still matches the installed Omarchy copy, and runs a navigation test against Omarchy's real menu definitions. Layer-shell windows cannot be created offscreen, so the test swaps the menu's window for a plain one.
+The check lints the QML, verifies the manifest, confirms `MenuModel.js` still matches the installed Omarchy copy, runs a navigation test against Omarchy's real menu definitions, and checks actual DesktopEntries through Omarchy's application facade using temporary desktop files (including a hidden entry). Native Qt mouse and touchpad events verify scrolling speed and bounds in both panes. Layer-shell windows cannot be created offscreen, so the test swaps the menu's window for a plain one.
 
 Render one state to an image without touching the running shell:
 
@@ -66,7 +70,8 @@ Velunori is a set of independent plugins for the [Omarchy](https://omarchy.org) 
 | **menu** (this repository) | The Omarchy command menu as a two-pane panel |
 | [update](https://github.com/velunori/update) | A window for `omarchy update` with release notes and live progress |
 | [weather](https://github.com/velunori/weather) | Weather in the bar with a forecast panel |
+| [lockscreen](https://github.com/velunori/lockscreen) | Serene lock screen using Omarchy's session lock and authentication |
 
 ## License
 
-MIT, see [LICENSE](LICENSE). `Menu.qml` and `MenuModel.js` are adapted from Omarchy's MIT-licensed menu plugin; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+MIT, see [LICENSE](LICENSE). `Menu.qml` and `MenuModel.js` are adapted from Omarchy's MIT-licensed menu plugin; `AppLibrary.qml` and `AppSearch.js` come from its application service; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

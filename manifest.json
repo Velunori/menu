@@ -2,11 +2,27 @@
   "schemaVersion": 1,
   "id": "velunori.menu",
   "name": "Velunori Menu",
-  "version": "0.1.0",
+  "version": "0.1.5",
   "author": "Velunori",
   "description": "Omarchy command menu and prompts in the Velunori Canvas style.",
-  "kinds": ["menu"],
+  "kinds": [
+    "menu",
+    "bar-widget"
+  ],
   "keepLoaded": true,
-  "omarchy": {"clonedFrom": "omarchy.menu"},
-  "entryPoints": {"menu": "Menu.qml"}
+  "omarchy": {
+    "clonedFrom": "omarchy.menu"
+  },
+  "entryPoints": {
+    "menu": "Menu.qml",
+    "barWidget": "Widget.qml"
+  },
+  "barWidget": {
+    "displayName": "Velunori menu",
+    "description": "Open the Omarchy command menu",
+    "category": "Compositor",
+    "allowMultiple": false,
+    "defaultSection": "left",
+    "defaults": {}
+  }
 }
