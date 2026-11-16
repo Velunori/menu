@@ -1,5 +1,5 @@
 // Adapted from the Omarchy menu plugin (4.0.6-1), MIT; see THIRD_PARTY_NOTICES.md.
-// Menu data, search, providers and the dmenu protocol are unchanged; Velunori
+// Menu data uses Omarchy helpers with Apps kept inside Velunori; Velunori
 // owns the two-pane presentation and the navigation built on top of it.
 import Quickshell
 import Quickshell.Io
@@ -9,7 +9,7 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 import "MenuModel.js" as MenuModel
-import "../velunori.core/kit" as V
+import "../lib/kit" as V
 
 Item {
   id: root
@@ -311,6 +311,13 @@ Item {
     root.providerRevision += 1
     root.providersLoaded = ({})
     root.providerQueue = []
+    // Apps remains inside Velunori even when Omarchy supplies a dock action.
+    for (var id in mergedMenu.items) {
+      if (mergedMenu.items[id].provider === "apps") {
+        mergedMenu.items[id].kind = "menu"
+        mergedMenu.items[id].action = ""
+      }
+    }
     root.items = mergedMenu.items
     root.itemOrder = mergedMenu.itemOrder
     root.rowsLoaded = true
@@ -545,7 +552,7 @@ Item {
 
   // Label with the ✓ marker baked in when `checked:` evaluated truthy.
   function labelFor(entry) {
-    return MenuModel.labelFor(entry, root.checkedResults)
+    return MenuModel.labelFor(entry, root.checkedResults, root.disabledResults)
   }
 
   function searchableToken(value) {
@@ -577,7 +584,7 @@ Item {
   }
 
   function displayRow(entry, detail, score, section) {
-    return MenuModel.displayRow(root.items, root.itemOrder, root.checkedResults, entry, detail, score, section)
+    return MenuModel.displayRow(root.items, root.itemOrder, root.checkedResults, root.disabledResults, entry, detail, score, section)
   }
 
   function rebuildDmenuDisplay() {
@@ -784,6 +791,7 @@ Item {
   function activateSideRow(index) {
     if (index < 0 || index >= sideModel.count) return
     var row = sideModel.get(index)
+    if (row.disabled) return
     var picked = { itemId: row.itemId, kind: row.kind, target: row.target, action: row.action, appId: row.appId, label: row.label }
 
     if (root.mainOnLeft) {
@@ -907,6 +915,7 @@ Item {
   }
 
   function activateRow(row, fromPointer) {
+    if (row.disabled) return
     if (row.kind === "menu" || row.kind === "link") {
       root.setActiveMenu(row.target || row.itemId, true, fromPointer)
     } else if (row.kind === "app") {
@@ -1065,6 +1074,7 @@ Item {
     // If the resolved id is an action (i.e. the user invoked an alias for
     // a leaf, e.g. `omarchy menu summon screenrecord-stop`), run it directly
     // instead of opening an action with no children.
+    if (entry && MenuModel.isDisabled(root.disabledResults, entry)) return "disabled"
     if (entry && entry.kind === "action" && entry.action) {
       root.cancel()
       root.runAction(entry.action)
@@ -1133,7 +1143,7 @@ Item {
     path: root.defaultMenuPath
     watchChanges: true
     printErrors: false
-    onLoaded: { root.defaultMenuItems = root.parseMenuJsonc(text()); root.rebuildItemsFromSources() }
+    onLoaded: { root.defaultMenuItems = MenuModel.keepMenuRows(root.defaultMenuItems, text(), true); root.rebuildItemsFromSources() }
     onFileChanged: reload()
   }
 
@@ -1142,7 +1152,7 @@ Item {
     path: root.userMenuPath
     watchChanges: true
     printErrors: false
-    onLoaded: { root.userMenuItems = root.parseMenuJsonc(text()); root.rebuildItemsFromSources() }
+    onLoaded: { root.userMenuItems = MenuModel.keepMenuRows(root.userMenuItems, text(), false); root.rebuildItemsFromSources() }
     onLoadFailed: { root.userMenuItems = []; root.rebuildItemsFromSources() }
     onFileChanged: reload()
   }
@@ -1155,6 +1165,7 @@ Item {
   // never has to wait on them.
 
   property var whenResults: ({})       // id → true|false (allow visibility)
+  property var disabledResults: ({})
   property var checkedResults: ({})    // id → true|false (show ✓)
   property bool guardsPending: false
 
@@ -1175,6 +1186,7 @@ Item {
     if (!script) {
       root.whenResults = ({})
       root.checkedResults = ({})
+      root.disabledResults = ({})
       return
     }
     guardProc.collected = ""
@@ -1200,6 +1212,7 @@ Item {
 
       var nextWhen = ({})
       var nextChecked = ({})
+      var nextDisabled = ({})
       var lines = guardProc.collected.split("\n")
       for (var i = 0; i < lines.length; i++) {
         var line = lines[i].trim()
@@ -1214,9 +1227,11 @@ Item {
         var tag = rest.substring(tagAt + 1)
         if (tag === "w") nextWhen[id] = value
         else if (tag === "c") nextChecked[id] = value
+        else if (tag === "d") nextDisabled[id] = value
       }
       root.whenResults = nextWhen
       root.checkedResults = nextChecked
+      root.disabledResults = nextDisabled
       if (root.opened) root.rebuildDisplay()
       // Run the evaluation that had to stand aside. Deferred by a turn so the
       // process is settled before its command is set again.
@@ -1544,6 +1559,7 @@ Item {
               required property string target
 
               readonly property bool onTrail: root.sideTrailId.length > 0 && (sideRow.itemId === root.sideTrailId || sideRow.target === root.sideTrailId)
+              opacity: sideRow.disabled ? 0.45 : 1
               readonly property bool isApp: sideRow.kind === "app"
               readonly property bool hasIcon: sideRow.icon.length > 0 || sideRow.isApp
               readonly property bool opens: sideRow.kind === "menu" || sideRow.kind === "link"
@@ -1687,6 +1703,7 @@ Item {
                 required property int childCount
 
                 readonly property bool hasCursor: root.cursorActive && row.index === root.selectedIndex
+                opacity: row.disabled ? 0.45 : 1
                 readonly property bool isApp: row.kind === "app"
                 readonly property bool hasIcon: row.icon.length > 0 || row.isApp
                 readonly property bool opens: row.kind === "menu" || row.kind === "link"

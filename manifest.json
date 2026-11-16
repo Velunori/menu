@@ -24,5 +24,14 @@
     "allowMultiple": false,
     "defaultSection": "left",
     "defaults": {}
+  },
+  "velunori": {
+    "dependencies": {
+      "velunori.lib": {
+        "apiVersion": 1,
+        "minimumVersion": "1.0.0",
+        "maximumExclusive": "2.0.0"
+      }
+    }
   }
 }

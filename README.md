@@ -6,6 +6,10 @@
 
 ## Features
 
+- Bar icons and icon-only slots follow Omarchy’s active `Style.bar` sizes, including theme/font changes.
+
+- On Omarchy 4.5, Apps opens inside Velunori rather than the dock launcher. Disabled menu entries stay visible but cannot be activated.
+
 - A Velunori vector launcher icon that follows the accent, keeping the built-in menu’s position. Left-click opens the menu; right-click opens a terminal.
 - Two panes instead of a tall column. At the top level the cursor moves through the categories on the left while the right pane previews what the highlighted one contains.
 - One level in, or while searching, the cursor moves on the right and the left pane keeps the level above in view, with the open entry marked.
@@ -20,12 +24,14 @@
 
 ## Requirements
 
-[Velunori core](https://github.com/velunori/core) 0.4.4 or later, installed next to this plugin. The Velunori bar does not have to be active; without it the menu uses the Lavender accent. Developed against **Omarchy 4.0.6-1**.
+[Velunori Library](https://github.com/Velunori/lib) API 1 (version 1.x), installed in the real sibling `lib/` directory. Works with the stock Omarchy bar; Floating Bars is optional. Developed against **Omarchy 4.0.6-1**.
 
 ## Install
 
+Install the shared library first, then run from this repository directory:
+
 ```bash
-bash ~/dev/Velunori/menu/scripts/install-local.sh
+bash scripts/install-local.sh
 ```
 
 The installer backs up `shell.json`, links this checkout, migrates the existing menu slot and enables the plugin in place of `omarchy.menu` and restarts the shell. A failure restores the backup.
@@ -63,7 +69,7 @@ Velunori is a set of independent plugins for the [Omarchy](https://omarchy.org) 
 
 | Plugin | What it is |
 | --- | --- |
-| [core](https://github.com/velunori/core) | The Island and Orbit bars, the appearance settings and the shared design kit |
+| [bar](https://github.com/Velunori/bar) | The Island and Orbit bars, the appearance settings and the shared design kit |
 | [clock](https://github.com/velunori/clock) | Clock in the bar with a month calendar |
 | [control-center](https://github.com/velunori/control-center) | Sound, displays, network, capture and reminders in one panel |
 | [notifications](https://github.com/velunori/notifications) | Notification cards and a session history |

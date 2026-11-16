@@ -1,7 +1,8 @@
 // Adapted from Omarchy's menu BarWidget.qml, MIT; see THIRD_PARTY_NOTICES.md.
 import QtQuick
+import qs.Commons
 import qs.Ui
-import "../velunori.core/kit" as V
+import "../lib/kit" as V
 
 BarWidget {
     id: root
@@ -20,12 +21,12 @@ BarWidget {
         bar: root.bar
         labelVisible: false
         hasVisualContent: true
-        fixedWidth: 32
+        fixedWidth: Style.bar.iconSlot
         horizontalMargin: 7.5
         tooltipText: "Velunori menu"
         Accessible.role: Accessible.Button
         Accessible.name: "Open Velunori menu"
         onPressed: function(mouseButton) { root.activate(mouseButton); }
-        V.BrandMark { anchors.centerIn: parent; width: 18; height: 18; ink: tokens.accent }
+        V.BrandMark { anchors.centerIn: parent; width: Style.bar.iconSize; height: width; ink: tokens.accent }
     }
 }

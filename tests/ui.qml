@@ -1,5 +1,6 @@
 //@ pragma OmarchyLoadPatch
 import QtQuick
+import qs.Commons
 import Quickshell
 import "velunori.menu" as M
 
@@ -51,7 +52,7 @@ ShellRoot {
         onTriggered: {
             check(launcher.implicitWidth > 0 && launcher.implicitHeight === 40, "menu launcher occupies a visible bar slot");
             var mark = findMark(launcher);
-            check(mark && mark.status === Image.Ready && mark.width === 18, "launcher renders the vector Velunori mark");
+            check(mark && mark.status === Image.Ready && mark.width === Style.bar.iconSize, "launcher renders the vector Velunori mark");
             fakeBar.velunori = {apiVersion:1,accentName:"mint"};
             check(mark && mark.ink.toString() === "#a0ddbf", "launcher follows the Velunori accent");
             launcher.activate(Qt.LeftButton);
@@ -60,6 +61,12 @@ ShellRoot {
             check(fakeBar.lastCommand === "xdg-terminal-exec", "right click retains terminal shortcut");
             check(menu.identity() === "velunori.menu", "installer identity");
             check(menu.rowsLoaded, "default menu definitions load");
+            check(menu.items.apps.kind === "menu" && menu.items.apps.action === "", "Apps stays internal despite upstream dock action");
+            menu.openRoute("apps");
+            check(menu.opened && menu.activeMenu === "apps", "direct Apps route opens the internal list");
+            menu.disabledResults = {fixture: true};
+            check(menu.displayRow({id:"fixture", kind:"action", label:"Installed", disabled:"true", action:"do-not-run", parent:"root", aliases:[]}, "", 0, "").disabled, "disabled state reaches displayed rows");
+            menu.disabledResults = ({});
             menu.open('{"menu":"root"}');
             check(menu.opened && menu.twoPane && menu.mainOnLeft && menu.rowCount > 3, "root opens with the cursor in the left pane");
             menu.loadProviderForMenu("apps");
