@@ -122,7 +122,7 @@ Item {
     id: localApps
     property bool initialized: false
     active: initialized && !root.hostAppLibrary
-    Component.onCompleted: Qt.callLater(function() { initialized = true })
+    Component.onCompleted: Qt.callLater(function() { localApps.initialized = true })
     sourceComponent: AppLibrary { omarchyPath: root.omarchyPath }
   }
   onAppLibraryChanged: Qt.callLater(root.refreshAppRows)
